@@ -1,4 +1,14 @@
 {
+    "3.3.3": {
+        "fr": [
+            "Modpacks : les mods réservés aux joueurs (Sodium, Iris...) et les réglages complets du pack d'origine sont installés automatiquement.",
+            "Vos réglages personnels (touches, options vidéo) ne sont jamais écrasés."
+        ],
+        "en": [
+            "Modpacks: players-only mods (Sodium, Iris...) and the full settings of the original pack are installed automatically.",
+            "Your personal settings (keys, video options) are never overwritten."
+        ]
+    },
     "3.3.2": {
         "fr": [
             "Les scripts et réglages du pack du serveur sont installés automatiquement : fini le refus de connexion sur les serveurs moddés avec scripts.",

@@ -2,8 +2,10 @@
  * Installs the pack's scripts and settings prepared by the server owner on the panel.
  *
  * A modded server only lets a player in when the player's game has the same scripts (KubeJS
- * creates items and blocks) and settings as the server. The panel offers them as archives with
- * a revision number; they are installed again each time that number changes.
+ * creates items and blocks) and settings as the server. The panel lists archives with a
+ * revision; they are installed again each time the revision changes:
+ *  - the original modpack's archive (its "overrides" folder: the complete player set), then
+ *  - the server's own scripts and settings on top, so what the owner changed wins.
  */
 const fs = require('fs-extra')
 const path = require('path')
@@ -11,14 +13,31 @@ const os = require('os')
 const { pipeline } = require('stream/promises')
 
 const RECORD = '.rxlauncher-pack.json'
-// Root archive: only these folders. The "config" archive goes under config/ whatever it holds.
+// Server archives: only these root folders ("config" archives go under config/ whatever they hold).
 const ROOT_FOLDERS = ['kubejs', 'defaultconfigs']
-// kubejs sub-folders the server owns: replaced as a whole so a deleted script does not linger.
-const REPLACED_KUBEJS = ['startup_scripts', 'server_scripts', 'data', 'assets']
+// kubejs sub-folders owned by the pack: replaced as a whole so a deleted script does not linger.
+const REPLACED_KUBEJS = ['startup_scripts', 'server_scripts', 'client_scripts', 'data', 'assets']
+// The player's own choices: installed once from the pack, never overwritten afterwards.
+const KEEP_IF_PRESENT = ['options.txt', 'servers.dat', 'optionsof.txt', 'optionsshaders.txt']
 
 async function download(url, file) {
     const got = require('got')
-    await pipeline(got.stream(url, { timeout: { request: 600000 }, retry: { limit: 2 } }), fs.createWriteStream(file))
+    await pipeline(got.stream(url, { timeout: { request: 900000 }, retry: { limit: 2 } }), fs.createWriteStream(file))
+}
+
+/**
+ * Path of an archive entry inside the game folder, or null when the entry is not for us.
+ * part.strip keeps only the entries under that folder of the archive (a modpack's "overrides/").
+ */
+function entryPath(entryName, part) {
+    let name = entryName.replace(/\\/g, '/')
+    if (part.strip) {
+        if (!name.startsWith(part.strip)) return null
+        name = name.substring(part.strip.length)
+    }
+    if (name === '' || name.startsWith('/') || name.split('/').includes('..')) return null
+    if (!part.strip && part.into === '' && !ROOT_FOLDERS.includes(name.split('/')[0])) return null
+    return name
 }
 
 /**
@@ -44,35 +63,35 @@ exports.sync = async function(rawServer, instanceDir, onProgress = () => {}) {
         for (const [i, part] of pack.parts.entries()) {
             if (typeof part.url !== 'string' || !part.url.startsWith('https://')) throw new Error('Unexpected pack address')
             if (part.into !== '' && part.into !== 'config') throw new Error('Unexpected pack destination')
+            if (part.strip != null && (typeof part.strip !== 'string' || !/^[A-Za-z0-9_-]+\/$/.test(part.strip))) throw new Error('Unexpected pack folder')
             onProgress('download', i, pack.parts.length)
             const file = path.join(tmpDir, `part-${i}.zip`)
             await download(part.url, file)
-            archives.push({ zip: new AdmZip(file), into: part.into })
+            const zip = new AdmZip(file)
+            const entries = []
+            for (const entry of zip.getEntries()) {
+                const name = entryPath(entry.entryName, part)
+                if (name != null) entries.push({ entry, name: path.posix.join(part.into, name) })
+            }
+            archives.push(entries)
         }
 
         onProgress('install', 0, 1)
-        for (const { zip, into } of archives) {
-            const base = path.join(instanceDir, into)
-            const entries = zip.getEntries().filter(entry => {
-                const name = entry.entryName.replace(/\\/g, '/')
-                if (name.startsWith('/') || name.split('/').includes('..')) return false
-                return into !== '' || ROOT_FOLDERS.includes(name.split('/')[0])
-            })
 
-            if (into === '') {
-                for (const folder of REPLACED_KUBEJS) {
-                    if (entries.some(entry => entry.entryName.replace(/\\/g, '/').startsWith(`kubejs/${folder}/`))) {
-                        await fs.remove(path.join(instanceDir, 'kubejs', folder))
-                    }
-                }
+        // Pack-owned script folders present in any archive are emptied once, then refilled in order.
+        for (const folder of REPLACED_KUBEJS) {
+            if (archives.some(entries => entries.some(e => e.name.startsWith(`kubejs/${folder}/`)))) {
+                await fs.remove(path.join(instanceDir, 'kubejs', folder))
             }
+        }
 
-            for (const entry of entries) {
-                const target = path.join(base, entry.entryName)
-                if (!target.startsWith(base + path.sep)) continue
+        for (const entries of archives) {
+            for (const { entry, name } of entries) {
+                const target = path.join(instanceDir, name)
+                if (!target.startsWith(instanceDir + path.sep)) continue
                 if (entry.isDirectory) {
                     await fs.ensureDir(target)
-                } else {
+                } else if (!(KEEP_IF_PRESENT.includes(name) && await fs.pathExists(target))) {
                     await fs.outputFile(target, entry.getData())
                 }
             }
