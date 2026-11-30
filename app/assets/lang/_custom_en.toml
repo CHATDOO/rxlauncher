@@ -89,3 +89,9 @@ text = "The server has been updated. Your game will restart in {seconds} seconds
 notice = "The server has been updated. Start the game again from the launcher to install the new files."
 restarting = "Restarting the game..."
 okay = "Got it"
+
+[js.rx.pack]
+download = "Downloading the server scripts and settings..."
+install = "Installing the server scripts and settings..."
+failedTitle = "Server scripts and settings"
+failedText = "The server scripts and settings could not be downloaded. Without them the server would refuse the connection. Check your connection and try again."

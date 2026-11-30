@@ -89,3 +89,9 @@ text = "Le serveur a été mis à jour. Votre jeu va redémarrer dans {seconds} 
 notice = "Le serveur a été mis à jour. Relancez le jeu depuis le launcher pour installer les nouveaux fichiers."
 restarting = "Redémarrage du jeu..."
 okay = "Compris"
+
+[js.rx.pack]
+download = "Téléchargement des scripts et réglages du serveur..."
+install = "Installation des scripts et réglages du serveur..."
+failedTitle = "Scripts et réglages du serveur"
+failedText = "Impossible de télécharger les scripts et réglages du serveur. Sans eux, le serveur refuserait la connexion. Vérifiez votre connexion et réessayez."

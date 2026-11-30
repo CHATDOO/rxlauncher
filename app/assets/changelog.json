@@ -1,4 +1,14 @@
 {
+    "3.3.2": {
+        "fr": [
+            "Les scripts et réglages du pack du serveur sont installés automatiquement : fini le refus de connexion sur les serveurs moddés avec scripts.",
+            "Version macOS de nouveau disponible."
+        ],
+        "en": [
+            "The scripts and settings of the server pack are installed automatically: no more refused connection on scripted modded servers.",
+            "macOS build available again."
+        ]
+    },
     "3.3.1": {
         "fr": [
             "Les serveurs NeoForge et Forge se lancent de façon fiable : le launcher prépare lui-même l'installation.",

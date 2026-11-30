@@ -556,6 +556,21 @@ async function dlAsync(login = true) {
     toggleLaunchArea(true)
     setLaunchPercentage(0, 100)
 
+    // Scripts and settings of the pack (same as the server's, or the server refuses the player).
+    try {
+        const installed = await require('./assets/js/packsync').sync(serv.rawServer, require('path').join(ConfigManager.getInstanceDirectory(), serv.rawServer.id), (step, done, total) => {
+            setLaunchDetails(Lang.queryJS(`rx.pack.${step}`))
+            setLaunchPercentage(step === 'download' ? Math.round((done / total) * 80) : 90)
+        })
+        if(installed) loggerLaunchSuite.info('Pack scripts and settings installed.')
+    } catch(err) {
+        loggerLaunchSuite.error('Could not install the pack scripts and settings.', err)
+        showLaunchFailure(Lang.queryJS('rx.pack.failedTitle'), Lang.queryJS('rx.pack.failedText'))
+        return
+    }
+    setLaunchDetails(Lang.queryJS('landing.dlAsync.pleaseWait'))
+    setLaunchPercentage(0, 100)
+
     const fullRepairModule = new FullRepair(
         ConfigManager.getCommonDirectory(),
         ConfigManager.getInstanceDirectory(),
