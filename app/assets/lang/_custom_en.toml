@@ -33,6 +33,23 @@ rxMinimizeTitle = "Minimize the launcher when the game starts."
 rxMinimizeDesc = "The launcher stays open in the taskbar."
 rxAutoInstallTitle = "Install updates automatically."
 rxAutoInstallDesc = "The launcher looks for an update at every start and installs it by itself when no game is running."
+rxStatusHeader = "Service status"
+rxStatusDesc = "Your server and the services the launcher needs, checked right now."
+rxStatusRefresh = "Check again"
+rxStatusServer = "Your server"
+rxStatusPlayers = "Players online"
+rxStatusVersion = "Version"
+rxStatusRxSub = "Files and updates"
+rxStatusFiles = "Server files"
+rxStatusUpdates = "Updates and news"
+rxStatusAccounts = "Minecraft accounts"
+rxStatusAccountsSub = "Microsoft sign-in and game sessions"
+rxNewsHeader = "News"
+rxNewsDesc = "What is new in the launcher and RXCORP announcements."
+rxNewsRefresh = "Refresh"
+rxNewsLoading = "Loading the news..."
+requiredMods = "Installed by the server"
+tabModsHeaderDesc = "What the server installs for you, and your own additions."
 navNews = "News"
 navStatus = "Service status"
 mojangAccount = "Offline"
@@ -51,7 +68,7 @@ loginPasswordPlaceholder = "Password"
 loginButtonText = "Continue"
 loginRememberMeText = "Remember me"
 loginPasswordDisclaimer1 = "No password: pick a username of 3 to 16 characters (letters, numbers, _)."
-loginPasswordDisclaimer2 = "Offline mode only works on servers that allow it (online-mode=false). No official skin."
+loginPasswordDisclaimer2 = "Offline mode only works on servers that accept unofficial accounts."
 
 [ejs.welcome]
 welcomeHeader = "Welcome to RXCORP"
@@ -95,3 +112,38 @@ download = "Downloading the server scripts and settings..."
 install = "Installing the server scripts and settings..."
 failedTitle = "Server scripts and settings"
 failedText = "The server scripts and settings could not be downloaded. Without them the server would refuse the connection. Check your connection and try again."
+
+[js.rx.noServer]
+title = "Add your server"
+hint = "Enter the code given by the server owner, then click Sync."
+
+[js.rx.list]
+empty = "No server yet. Add yours with its code below."
+remove = "Remove this server from the list"
+removeConfirm = "Remove?"
+online = "Online · {online}/{max}"
+offline = "Offline"
+
+[js.rx.mods]
+mods = "Mods ({count})"
+resourcepacks = "Resource packs ({count})"
+shaderpacks = "Shaders ({count})"
+none = "This server installs no mods."
+mb = "MB"
+
+[js.rx.java]
+auto = "Nothing to do: the launcher installs the right Java version at the first launch."
+
+[js.rx.news]
+by = "by {author}"
+
+[js.rx.status]
+noServer = "No server"
+none = "—"
+online = "ONLINE"
+offline = "OFFLINE"
+ok = "Operational"
+slow = "Slow"
+down = "Unavailable"
+trouble = "Ongoing problem"
+unknown = "Unknown"

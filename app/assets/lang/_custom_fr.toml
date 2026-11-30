@@ -33,8 +33,25 @@ rxMinimizeTitle = "Réduire le launcher quand le jeu démarre."
 rxMinimizeDesc = "Le launcher reste ouvert dans la barre des tâches."
 rxAutoInstallTitle = "Installer les mises à jour automatiquement."
 rxAutoInstallDesc = "Le launcher cherche une mise à jour à chaque démarrage et l'installe tout seul si aucun jeu n'est lancé."
+rxStatusHeader = "État des services"
+rxStatusDesc = "Votre serveur et les services dont le launcher a besoin, vérifiés à l'instant."
+rxStatusRefresh = "Vérifier à nouveau"
+rxStatusServer = "Votre serveur"
+rxStatusPlayers = "Joueurs connectés"
+rxStatusVersion = "Version"
+rxStatusRxSub = "Fichiers et mises à jour"
+rxStatusFiles = "Fichiers des serveurs"
+rxStatusUpdates = "Mises à jour et actualités"
+rxStatusAccounts = "Comptes Minecraft"
+rxStatusAccountsSub = "Connexion Microsoft et sessions de jeu"
+rxNewsHeader = "Actualités"
+rxNewsDesc = "Les nouveautés du launcher et les annonces RXCORP."
+rxNewsRefresh = "Actualiser"
+rxNewsLoading = "Chargement des actualités..."
+requiredMods = "Installé par le serveur"
+tabModsHeaderDesc = "Ce que le serveur installe pour vous, et vos propres ajouts."
 navNews = "Actualités"
-navStatus = "Statut des services"
+navStatus = "État des services"
 mojangAccount = "Hors ligne"
 addMojangAccount = "+ Ajouter un compte hors ligne"
 
@@ -51,7 +68,7 @@ loginPasswordPlaceholder = "Mot de passe"
 loginButtonText = "Continuer"
 loginRememberMeText = "Se souvenir de moi"
 loginPasswordDisclaimer1 = "Aucun mot de passe : choisissez un pseudo de 3 à 16 caractères (lettres, chiffres, _)."
-loginPasswordDisclaimer2 = "Le mode hors ligne ne fonctionne que sur les serveurs qui l'autorisent (online-mode=false). Pas de skin officiel."
+loginPasswordDisclaimer2 = "Le mode hors ligne ne fonctionne que sur les serveurs qui acceptent les comptes non officiels."
 
 [ejs.welcome]
 welcomeHeader = "Bienvenue sur RXCORP"
@@ -95,3 +112,38 @@ download = "Téléchargement des scripts et réglages du serveur..."
 install = "Installation des scripts et réglages du serveur..."
 failedTitle = "Scripts et réglages du serveur"
 failedText = "Impossible de télécharger les scripts et réglages du serveur. Sans eux, le serveur refuserait la connexion. Vérifiez votre connexion et réessayez."
+
+[js.rx.noServer]
+title = "Ajoutez votre serveur"
+hint = "Entrez le code donné par le propriétaire du serveur, puis cliquez sur Synchroniser."
+
+[js.rx.list]
+empty = "Aucun serveur pour l'instant. Ajoutez le vôtre avec son code ci-dessous."
+remove = "Retirer ce serveur de la liste"
+removeConfirm = "Retirer ?"
+online = "En ligne · {online}/{max}"
+offline = "Hors ligne"
+
+[js.rx.mods]
+mods = "Mods ({count})"
+resourcepacks = "Packs de ressources ({count})"
+shaderpacks = "Shaders ({count})"
+none = "Ce serveur n'installe aucun mod."
+mb = "Mo"
+
+[js.rx.java]
+auto = "Rien à faire : le launcher installe la bonne version de Java au premier lancement."
+
+[js.rx.news]
+by = "par {author}"
+
+[js.rx.status]
+noServer = "Aucun serveur"
+none = "—"
+online = "EN LIGNE"
+offline = "HORS LIGNE"
+ok = "Opérationnel"
+slow = "Ralentissements"
+down = "Indisponible"
+trouble = "Problème en cours"
+unknown = "Inconnu"

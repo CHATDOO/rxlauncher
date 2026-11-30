@@ -270,8 +270,9 @@ function setAccountListingHandlers(){
 async function populateServerListings(){
     const distro = await DistroAPI.getDistribution()
     const giaSel = ConfigManager.getSelectedServer()
-    const servers = distro.servers
-    let htmlString = ''
+    // The "no code yet" entry is not a server the player can pick.
+    const servers = distro.servers.filter(serv => !rxIsPlaceholder(serv))
+    let htmlString = servers.length === 0 ? `<div class="serverListingEmpty">${Lang.queryJS('rx.list.empty')}</div>` : ''
     for(const serv of servers){
         htmlString += `<button class="serverListing" servid="${serv.rawServer.id}" ${serv.rawServer.id === giaSel ? 'selected' : ''}>
             <img class="serverListingImg" src="${serv.rawServer.icon}"/>
@@ -280,7 +281,7 @@ async function populateServerListings(){
                 <span class="serverListingDescription">${serv.rawServer.description}</span>
                 <div class="serverListingInfo">
                     <div class="serverListingVersion">${serv.rawServer.minecraftVersion}</div>
-                    <div class="serverListingRevision">${serv.rawServer.version}</div>
+                    <div class="serverListingState" statefor="${serv.rawServer.id}"></div>
                     ${serv.rawServer.mainServer ? `<div class="serverListingStarWrapper">
                         <svg id="Layer_1" viewBox="0 0 107.45 104.74" width="20px" height="20px">
                             <defs>
@@ -293,11 +294,58 @@ async function populateServerListings(){
                     </div>` : ''}
                 </div>
             </div>
+            <span class="serverListingRemove" role="button" removefor="${serv.rawServer.id}" title="${Lang.queryJS('rx.list.remove')}">&#10005;</span>
         </button>`
     }
     document.getElementById('serverSelectListScrollable').innerHTML = htmlString
+    document.getElementById('serverSelectConfirm').style.display = servers.length === 0 ? 'none' : ''
 
+    // Online / offline and player count of each server, filled in as the answers come back.
+    for(const serv of servers){
+        getServerStatus(47, serv.hostname, serv.port).then(stat => {
+            return { on: true, text: Lang.queryJS('rx.list.online', { online: stat.players.online, max: stat.players.max }) }
+        }).catch(() => {
+            return { on: false, text: Lang.queryJS('rx.list.offline') }
+        }).then(res => {
+            const el = document.querySelector(`.serverListingState[statefor="${serv.rawServer.id}"]`)
+            if(el){
+                el.textContent = res.text
+                el.toggleAttribute('online', res.on)
+            }
+        })
+    }
 }
+
+// Remove a server from the list: first click asks, second click (within 4 s) removes.
+document.getElementById('serverSelectListScrollable').addEventListener('click', async e => {
+    const cross = e.target.closest('.serverListingRemove')
+    if(cross == null) return
+    e.stopPropagation()
+    e.preventDefault()
+    if(!cross.hasAttribute('armed')){
+        cross.setAttribute('armed', '')
+        cross.textContent = Lang.queryJS('rx.list.removeConfirm')
+        setTimeout(() => {
+            if(cross.isConnected){
+                cross.removeAttribute('armed')
+                cross.innerHTML = '&#10005;'
+            }
+        }, 4000)
+        return
+    }
+    const nextId = await DistroAPI.removeServerInstance(cross.getAttribute('removefor'))
+    if(nextId == null) return
+    const serv = (await DistroAPI.getDistribution()).getServerById(nextId)
+    updateSelectedServer(serv)
+    refreshServerStatus(true)
+    const code = ConfigManager.getServerCode() || ''
+    for(const id of ['navServerCodeInput', 'serverSelectCodeInput']){
+        const input = document.getElementById(id)
+        if(input) input.value = code
+    }
+    await populateServerListings()
+    setServerListingHandlers()
+}, true)
 
 function populateAccountListings(){
     const accountsObj = ConfigManager.getAuthAccounts()
@@ -318,7 +366,8 @@ async function prepareServerSelectionList(){
     setServerListingHandlers()
     const codeInput = document.getElementById('serverSelectCodeInput')
     if (codeInput && typeof ConfigManager !== 'undefined' && ConfigManager.getServerCode) {
-        codeInput.value = ConfigManager.getServerCode() || ''
+        // Empty: this field is for adding another server, the known ones are in the list above.
+        codeInput.value = ''
     }
 }
 

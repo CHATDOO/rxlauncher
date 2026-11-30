@@ -54,11 +54,7 @@
             <div class="settingsAuthAccountTypeContainer">
                 <div class="settingsAuthAccountTypeHeader">
                     <div class="settingsAuthAccountTypeHeaderLeft">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 9.677 9.667">
-                            <path d="M-26.332-12.098h2.715c-1.357.18-2.574 1.23-2.715 2.633z" fill="#fff" />
-                            <path d="M2.598.022h7.07L9.665 7c-.003 1.334-1.113 2.46-2.402 2.654H0V2.542C.134 1.2 1.3.195 2.598.022z" fill="#db2331" />
-                            <path d="M1.54 2.844c.314-.76 1.31-.46 1.954-.528.785-.083 1.503.272 2.1.758l.164-.9c.327.345.587.756.964 1.052.28.254.655-.342.86-.013.42.864.408 1.86.54 2.795l-.788-.373C6.9 4.17 5.126 3.052 3.656 3.685c-1.294.592-1.156 2.65.06 3.255 1.354.703 2.953.51 4.405.292-.07.42-.34.87-.834.816l-4.95.002c-.5.055-.886-.413-.838-.89l.04-4.315z" fill="#fff" />
-                        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
                         <span><%- lang('settings.mojangAccount') %></span>
                     </div>
                     <div class="settingsAuthAccountTypeHeaderRight">
@@ -381,7 +377,7 @@
                 <div id="settingsAboutButtons">
                     <a href="<%- lang('settings.sourceGithubLink') %>" id="settingsAboutSourceButton" class="settingsAboutButton"><%- lang('settings.sourceGithub') %></a>
                     <a href="<%- lang('settings.supportLink') %>" id="settingsAboutSupportButton" class="settingsAboutButton"><%- lang('settings.support') %></a>
-                    <a href="#" id="settingsAboutDevToolsButton" class="settingsAboutButton"><%- lang('settings.devToolsConsole') %></a>
+                    <a href="#" id="settingsAboutDevToolsButton" class="settingsAboutButton" style="display: none;"><%- lang('settings.devToolsConsole') %></a>
                 </div>
             </div>
             <div class="settingsChangelogContainer">
@@ -438,122 +434,89 @@
         </div>
         <div id="settingsTabNews" class="settingsTab" style="display: none;">
             <div class="settingsTabHeader">
-                <span class="settingsTabHeaderText">Actualités & Annonces</span>
-                <span class="settingsTabHeaderDesc">Restez au courant des nouveautés du launcher et des événements serveur RXCORP.</span>
+                <span class="settingsTabHeaderText"><%- lang('settings.rxNewsHeader') %></span>
+                <span class="settingsTabHeaderDesc"><%- lang('settings.rxNewsDesc') %></span>
             </div>
             <div id="settingsNewsFeedContainer">
                 <div class="settingsNewsFeedHeaderActions">
-                    <button id="settingsNewsRefreshButton" class="settingsActionButton">↻ Rafraîchir les actus</button>
+                    <button id="settingsNewsRefreshButton" class="settingsActionButton">↻ <%- lang('settings.rxNewsRefresh') %></button>
                 </div>
                 <div id="settingsNewsArticlesList">
-                    <div class="settingsNewsLoading">Chargement des actualités...</div>
+                    <div class="settingsNewsLoading"><%- lang('settings.rxNewsLoading') %></div>
                 </div>
             </div>
         </div>
         <div id="settingsTabStatus" class="settingsTab" style="display: none;">
             <div class="settingsTabHeader">
-                <span class="settingsTabHeaderText">Statut des Services & Réseau</span>
-                <span class="settingsTabHeaderDesc">Disponibilité en temps réel de l'infrastructure de jeu et de synchronisation.</span>
+                <span class="settingsTabHeaderText"><%- lang('settings.rxStatusHeader') %></span>
+                <span class="settingsTabHeaderDesc"><%- lang('settings.rxStatusDesc') %></span>
             </div>
             <div id="settingsStatusContainer">
                 <div class="settingsStatusHeaderActions">
-                    <button id="settingsStatusRefreshButton" class="settingsActionButton">↻ Tester les services</button>
+                    <button id="settingsStatusRefreshButton" class="settingsActionButton">↻ <%- lang('settings.rxStatusRefresh') %></button>
                 </div>
                 <div class="settingsStatusCardsGrid">
-                    <!-- Pelican Game Server -->
-                    <div class="settingsStatusCard" id="statusCardPelican">
+                    <!-- The player's server -->
+                    <div class="settingsStatusCard" id="statusCardServer">
                         <div class="statusCardHeader">
                             <div class="statusCardTitleGroup">
                                 <span class="statusCardIcon">🎮</span>
                                 <div>
-                                    <div class="statusCardTitle">Serveur de Jeu Pelican</div>
-                                    <div class="statusCardSubtitle" id="statusPelicanHost">towhee.rxcorp.me:25565</div>
+                                    <div class="statusCardTitle" id="statusServerName"><%- lang('settings.rxStatusServer') %></div>
+                                    <div class="statusCardSubtitle" id="statusServerHost"></div>
                                 </div>
                             </div>
-                            <span class="statusBadge badgeOnline" id="statusBadgePelican">● EN LIGNE</span>
+                            <span class="statusBadge" id="statusBadgeServer">…</span>
                         </div>
                         <div class="statusCardBody">
                             <div class="statusMetricRow">
-                                <span class="statusMetricLabel">Joueurs en ligne :</span>
-                                <span class="statusMetricVal" id="statusPelicanPlayers">--</span>
+                                <span class="statusMetricLabel"><%- lang('settings.rxStatusPlayers') %></span>
+                                <span class="statusMetricVal" id="statusServerPlayers">—</span>
                             </div>
                             <div class="statusMetricRow">
-                                <span class="statusMetricLabel">Instance active :</span>
-                                <span class="statusMetricVal" id="statusPelicanInstance">pelican-RX-24-8XIN (1.21)</span>
+                                <span class="statusMetricLabel"><%- lang('settings.rxStatusVersion') %></span>
+                                <span class="statusMetricVal" id="statusServerVersion">—</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Cloud Distribution & Mod Sync -->
-                    <div class="settingsStatusCard" id="statusCardCloud">
+                    <!-- RXCORP: where the launcher gets the server's files and its own updates -->
+                    <div class="settingsStatusCard" id="statusCardRx">
                         <div class="statusCardHeader">
                             <div class="statusCardTitleGroup">
                                 <span class="statusCardIcon">⚡</span>
                                 <div>
-                                    <div class="statusCardTitle">Distribution & Synchronisation</div>
-                                    <div class="statusCardSubtitle">launcher.rxcorp.me</div>
+                                    <div class="statusCardTitle">RXCORP</div>
+                                    <div class="statusCardSubtitle"><%- lang('settings.rxStatusRxSub') %></div>
                                 </div>
                             </div>
-                            <span class="statusBadge badgeOnline" id="statusBadgeCloud">● OPÉRATIONNEL</span>
+                            <span class="statusBadge" id="statusBadgeRx">…</span>
                         </div>
                         <div class="statusCardBody">
                             <div class="statusMetricRow">
-                                <span class="statusMetricLabel">Index CDN :</span>
-                                <span class="statusMetricVal" id="statusCloudCdn">Actif (HTTP 200)</span>
+                                <span class="statusMetricLabel"><%- lang('settings.rxStatusFiles') %></span>
+                                <span class="statusMetricVal" id="statusRxFiles">—</span>
                             </div>
                             <div class="statusMetricRow">
-                                <span class="statusMetricLabel">Queue Worker Pelican :</span>
-                                <span class="statusMetricVal" id="statusPelicanQueue">Actif</span>
+                                <span class="statusMetricLabel"><%- lang('settings.rxStatusUpdates') %></span>
+                                <span class="statusMetricVal" id="statusRxUpdates">—</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Mojang & Microsoft Auth -->
+                    <!-- Minecraft accounts -->
                     <div class="settingsStatusCard" id="statusCardMojang">
                         <div class="statusCardHeader">
                             <div class="statusCardTitleGroup">
                                 <span class="statusCardIcon">🔐</span>
                                 <div>
-                                    <div class="statusCardTitle">Services Mojang / Xbox</div>
-                                    <div class="statusCardSubtitle">Authentification & Sessions</div>
+                                    <div class="statusCardTitle"><%- lang('settings.rxStatusAccounts') %></div>
+                                    <div class="statusCardSubtitle"><%- lang('settings.rxStatusAccountsSub') %></div>
                                 </div>
                             </div>
-                            <span class="statusBadge badgeOnline" id="statusBadgeMojang">● OPÉRATIONNEL</span>
+                            <span class="statusBadge" id="statusBadgeMojang">…</span>
                         </div>
-                        <div class="statusCardBody" id="statusMojangList">
-                            <div class="statusMetricRow">
-                                <span class="statusMetricLabel">Session Minecraft :</span>
-                                <span class="statusMetricVal">Opérationnel</span>
-                            </div>
-                            <div class="statusMetricRow">
-                                <span class="statusMetricLabel">Comptes Microsoft :</span>
-                                <span class="statusMetricVal">Opérationnel</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Web & Panel RXCORP -->
-                    <div class="settingsStatusCard" id="statusCardWeb">
-                        <div class="statusCardHeader">
-                            <div class="statusCardTitleGroup">
-                                <span class="statusCardIcon">🌐</span>
-                                <div>
-                                    <div class="statusCardTitle">Écosystème RXCORP</div>
-                                    <div class="statusCardSubtitle">rxcorp.me & panel.rxcorp.me</div>
-                                </div>
-                            </div>
-                            <span class="statusBadge badgeOnline" id="statusBadgeWeb">● EN SERVICE</span>
-                        </div>
-                        <div class="statusCardBody">
-                            <div class="statusMetricRow">
-                                <span class="statusMetricLabel">Site Web Officiel :</span>
-                                <span class="statusMetricVal"><a href="https://rxcorp.me" class="externalLink" style="color: #38bdf8; text-decoration: none;">rxcorp.me</a></span>
-                            </div>
-                            <div class="statusMetricRow">
-                                <span class="statusMetricLabel">Panel Gestion :</span>
-                                <span class="statusMetricVal"><a href="https://panel.rxcorp.me" class="externalLink" style="color: #a855f7; text-decoration: none;">panel.rxcorp.me</a></span>
-                            </div>
-                        </div>
+                        <div class="statusCardBody" id="statusMojangList"></div>
                     </div>
                 </div>
             </div>

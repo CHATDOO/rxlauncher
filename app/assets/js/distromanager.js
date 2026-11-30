@@ -114,9 +114,66 @@ api.addServerInstance = async function(targetRaw, serverCode, fullDistroData = n
 
     const serverObj = this.distribution.getServerById(targetRaw.id)
     if (serverObj) {
-        ConfigManager.ensureJavaConfig(targetRaw.id, serverObj.effectiveJavaOptions)
+        ConfigManager.ensureJavaConfig(targetRaw.id, serverObj.effectiveJavaOptions, ConfigManager.serverRam(targetRaw))
     }
     return serverObj
+}
+
+// The panel answers with this entry when no code is given. It is not a real server: the launcher
+// keeps it only so the list is never empty, and shows "add your server" instead of it.
+exports.PLACEHOLDER_ID = 'rxcorp-mc-default'
+const PLACEHOLDER_SERVER = {
+    id: exports.PLACEHOLDER_ID,
+    name: 'RXCORP',
+    description: '',
+    icon: 'https://rxcorp.me/launcher/distribution/icon.png',
+    version: '1.0.0',
+    address: 'rxcorp.me:25565',
+    minecraftVersion: '1.20.1',
+    javaOptions: { supported: '>=17.0.0 <18.0.0', suggestedMajor: 17 },
+    mainServer: true,
+    autoconnect: true,
+    modules: []
+}
+
+/**
+ * Take a server out of the player's list. The game folder of the server (worlds, screenshots,
+ * settings) stays on disk: typing the code again brings everything back.
+ *
+ * @returns {Promise<string|null>} id of the server to show next, or null if nothing changed.
+ */
+api.removeServerInstance = async function(serverId) {
+    const instanceBaseDir = ConfigManager.getInstanceDirectory()
+    const distroFilePath = this.distroPath || path.join(ConfigManager.getLauncherDirectory(), 'distribution.json')
+    const raw = this.rawDistribution || await fs.readJson(distroFilePath)
+    if (!raw || !Array.isArray(raw.servers) || serverId === exports.PLACEHOLDER_ID) return null
+    if (!raw.servers.some(s => s.id === serverId)) return null
+
+    const instanceFile = path.join(instanceBaseDir, serverId, 'instance.json')
+    let removedCode = null
+    try { removedCode = (await fs.readJson(instanceFile)).code } catch (_e) { /* no code file */ }
+    // Without its code file the server is no longer one of the player's servers at next start.
+    await fs.remove(instanceFile)
+
+    raw.servers = raw.servers.filter(s => s.id !== serverId)
+    const real = raw.servers.filter(s => s.id !== exports.PLACEHOLDER_ID)
+    if (raw.servers.length === 0) raw.servers.push({ ...PLACEHOLDER_SERVER })
+    const next = real[0] || raw.servers[0]
+    raw.servers.forEach(s => { s.mainServer = (s.id === next.id) })
+
+    // The saved code is the one asked to the panel at every start: it must not be the removed one.
+    if (removedCode && String(ConfigManager.getServerCode() || '').toUpperCase() === String(removedCode).toUpperCase()) {
+        let nextCode = ''
+        try { nextCode = (await fs.readJson(path.join(instanceBaseDir, next.id, 'instance.json'))).code || '' } catch (_e) { /* placeholder */ }
+        ConfigManager.setServerCode(nextCode)
+    }
+    if (ConfigManager.getSelectedServer() === serverId) ConfigManager.setSelectedServer(next.id)
+    ConfigManager.save()
+
+    await fs.writeJson(distroFilePath, raw, { spaces: 2 })
+    this.rawDistribution = raw
+    this.distribution = new HeliosDistribution(raw, this.commonDir || ConfigManager.getCommonDirectory(), this.instanceDir || instanceBaseDir)
+    return next.id
 }
 
 /**

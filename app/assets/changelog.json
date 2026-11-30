@@ -1,4 +1,22 @@
 {
+    "3.3.4": {
+        "fr": [
+            "Premier démarrage plus clair : le launcher demande le code de votre serveur au lieu de proposer un serveur qui n'existe pas.",
+            "Liste des serveurs : état en ligne et nombre de joueurs sur chaque ligne, et une croix pour retirer un serveur.",
+            "L'onglet Mods montre enfin ce que le serveur installe chez vous.",
+            "Gros modpacks : la mémoire du jeu suit le conseil du serveur, sans dépasser ce que votre PC peut donner. Votre propre réglage reste prioritaire.",
+            "Page « État des services » refaite : votre serveur et les services utiles, vérifiés pour de vrai.",
+            "Actualités en français, textes d'aide plus lisibles."
+        ],
+        "en": [
+            "Clearer first start: the launcher asks for your server code instead of offering a server that does not exist.",
+            "Server list: online state and player count on each line, and a cross to remove a server.",
+            "The Mods tab finally shows what the server installs on your computer.",
+            "Big modpacks: the game memory follows the server's advice, never over what your PC can give. Your own setting still wins.",
+            "\"Service status\" page redone: your server and the useful services, really checked.",
+            "Readable help texts, dates in your language."
+        ]
+    },
     "3.3.3": {
         "fr": [
             "Modpacks : les mods réservés aux joueurs (Sodium, Iris...) et les réglages complets du pack d'origine sont installés automatiquement.",

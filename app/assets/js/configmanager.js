@@ -45,6 +45,14 @@ const configPath = path.join(exports.getLauncherDirectory(), 'config.json')
 const configPathLEGACY = path.join(legacyDataPath, 'config.json')
 const firstLaunch = !fs.existsSync(configPath) && !fs.existsSync(configPathLEGACY)
 
+/**
+ * Memory advice of a server ({recommended, minimum} in MB), or undefined. The panel sends it in
+ * the "rx" block of the server.
+ */
+exports.serverRam = function(rawServer){
+    return rawServer?.rx?.ram || rawServer?.javaOptions?.ram
+}
+
 exports.getAbsoluteMinRAM = function(ram){
     if(ram?.minimum != null) {
         return ram.minimum/1024
@@ -107,6 +115,9 @@ const DEFAULT_CONFIG = {
     authenticationDatabase: {},
     modConfigurations: [],
     javaConfig: {},
+    // True once the player set the game memory himself in the settings. Until then each server
+    // keeps its own amount (the default, or what the server advises for a big modpack).
+    ramChosen: false,
     globalMinRAM: null,
     globalMaxRAM: null,
     globalJavaExecutable: null,
@@ -149,6 +160,11 @@ exports.load = function(){
         try {
             config = JSON.parse(fs.readFileSync(configPath, 'UTF-8'))
             doValidate = true
+            // Before 3.3.4 the memory was copied launcher-wide as soon as the settings were opened,
+            // even untouched. Only an amount different from the default counts as the player's choice.
+            if(typeof config.ramChosen !== 'boolean'){
+                config.ramChosen = config.globalMaxRAM != null && config.globalMaxRAM !== resolveSelectedRAM()
+            }
         } catch (err){
             logger.error(err)
             logger.info('Configuration file contains malformed JSON or is corrupt.')
@@ -163,8 +179,13 @@ exports.load = function(){
                 const servers = Object.keys(config.javaConfig)
                 if(servers.length > 0){
                     const first = config.javaConfig[servers[0]]
-                    if(!config.globalMinRAM && first?.minRAM) config.globalMinRAM = first.minRAM
-                    if(!config.globalMaxRAM && first?.maxRAM) config.globalMaxRAM = first.maxRAM
+                    if(config.ramChosen){
+                        if(!config.globalMinRAM && first?.minRAM) config.globalMinRAM = first.minRAM
+                        if(!config.globalMaxRAM && first?.maxRAM) config.globalMaxRAM = first.maxRAM
+                    } else {
+                        config.globalMinRAM = null
+                        config.globalMaxRAM = null
+                    }
                     if(!config.globalJavaExecutable && first?.executable) config.globalJavaExecutable = first.executable
                     if(!config.globalJVMOptions && first?.jvmOptions) config.globalJVMOptions = first.jvmOptions
                 }
@@ -646,11 +667,21 @@ exports.ensureJavaConfig = function(serverid, effectiveJavaOptions, ram) {
     if(!Object.prototype.hasOwnProperty.call(config.javaConfig, serverid) || !config.javaConfig[serverid]) {
         config.javaConfig[serverid] = defaultJavaConfig(effectiveJavaOptions, ram)
     }
+    // Memory advised by the server (big modpacks): as long as the player never set the memory
+    // himself, raise it to the advised amount, within what this computer can give.
+    if(!config.ramChosen && ram?.recommended != null) {
+        const toMB = v => { const m = /^(\d+(?:\.\d+)?)([GM])$/i.exec(String(v || '')); return m ? Number(m[1]) * (m[2].toUpperCase() === 'G' ? 1024 : 1) : 0 }
+        const wanted = Math.min(Number(ram.recommended), exports.getAbsoluteMaxRAM(ram) * 1024)
+        if(wanted > toMB(config.javaConfig[serverid].maxRAM)) {
+            config.javaConfig[serverid].maxRAM = `${wanted}M`
+            config.javaConfig[serverid].minRAM = `${wanted}M`
+        }
+    }
     // Synchronize global launcher-wide settings into this server instance
-    if(config.globalMinRAM != null) {
+    if(config.ramChosen && config.globalMinRAM != null) {
         config.javaConfig[serverid].minRAM = config.globalMinRAM
     }
-    if(config.globalMaxRAM != null) {
+    if(config.ramChosen && config.globalMaxRAM != null) {
         config.javaConfig[serverid].maxRAM = config.globalMaxRAM
     }
     if(config.globalJavaExecutable != null) {
@@ -696,6 +727,7 @@ exports.setMinRAM = function(serverid, minRAM){
         val = serverid
     }
     if(!config.javaConfig) config.javaConfig = {}
+    config.ramChosen = true
     config.globalMinRAM = val
     for(const key of Object.keys(config.javaConfig)){
         if(config.javaConfig[key]){
@@ -743,6 +775,7 @@ exports.setMaxRAM = function(serverid, maxRAM){
         val = serverid
     }
     if(!config.javaConfig) config.javaConfig = {}
+    config.ramChosen = true
     config.globalMaxRAM = val
     for(const key of Object.keys(config.javaConfig)){
         if(config.javaConfig[key]){

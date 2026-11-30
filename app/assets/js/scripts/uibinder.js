@@ -282,7 +282,7 @@ function ensureJavaSettings(data) {
 
     // Nothing too fancy for now.
     for(const serv of data.servers){
-        ConfigManager.ensureJavaConfig(serv.rawServer.id, serv.effectiveJavaOptions, serv.rawServer.javaOptions?.ram)
+        ConfigManager.ensureJavaConfig(serv.rawServer.id, serv.effectiveJavaOptions, ConfigManager.serverRam(serv.rawServer))
     }
 
     ConfigManager.save()

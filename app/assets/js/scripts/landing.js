@@ -106,7 +106,7 @@ document.getElementById('launch_button').addEventListener('click', async e => {
         const distro = await DistroAPI.getDistribution()
         const server = distro.getServerById(servId) || distro.getMainServer()
         if (server) {
-            ConfigManager.ensureJavaConfig(servId, server.effectiveJavaOptions)
+            ConfigManager.ensureJavaConfig(servId, server.effectiveJavaOptions, ConfigManager.serverRam(server.rawServer))
         }
         const jExe = ConfigManager.getJavaExecutable(servId)
         if(jExe == null){
@@ -175,24 +175,32 @@ function updateSelectedAccount(authUser){
 updateSelectedAccount(ConfigManager.getSelectedAccount())
 
 // Bind selected server
+// The entry the panel gives when the player has no server code yet: not a real server.
+function rxIsPlaceholder(serv){
+    return serv != null && serv.rawServer.id === 'rxcorp-mc-default'
+}
+
 function updateSelectedServer(serv){
     if(getCurrentView() === VIEWS.settings){
         fullSettingsSave()
     }
     ConfigManager.setSelectedServer(serv != null ? serv.rawServer.id : null)
     ConfigManager.save()
-    server_selection_button.textContent = serv != null ? serv.rawServer.name : Lang.queryJS('landing.noSelection')
+    // No server yet: ask for a code instead of offering to play on a server that does not exist.
+    const noServer = serv == null || rxIsPlaceholder(serv)
+    document.getElementById('landingContainer').classList.toggle('rx4-no-server', noServer)
+    server_selection_button.textContent = noServer ? Lang.queryJS('rx.noServer.title') : serv.rawServer.name
     const rxMeta = document.getElementById('rxServerMeta')
     if (rxMeta) {
         // "Serveur Pelican towhee (Forge 1.21)" -> "Forge 1.21"; fallback to the MC version
-        const m = serv != null ? /\(([^)]+)\)\s*$/.exec(serv.rawServer.description || '') : null
-        rxMeta.textContent = serv == null ? '' : (m ? m[1] : `Minecraft ${serv.rawServer.minecraftVersion}`)
+        const m = !noServer ? /\(([^)]+)\)\s*$/.exec(serv.rawServer.description || '') : null
+        rxMeta.textContent = noServer ? Lang.queryJS('rx.noServer.hint') : (m ? m[1] : `Minecraft ${serv.rawServer.minecraftVersion}`)
     }
     if(getCurrentView() === VIEWS.settings){
         animateSettingsTabRefresh()
     }
     refreshPlayMode(serv)
-    setLaunchEnabled(serv != null)
+    setLaunchEnabled(!noServer)
 }
 
 // Multiplayer / Solo choice next to the Play button. Multiplayer joins the server when the game
@@ -288,6 +296,7 @@ const refreshMojangStatuses = async function(){
 const refreshServerStatus = async (fade = false) => {
     loggerLanding.info('Refreshing Server Status')
     const serv = (await DistroAPI.getDistribution()).getServerById(ConfigManager.getSelectedServer())
+    if(serv == null || rxIsPlaceholder(serv)) return
 
     let pLabel = Lang.queryJS('landing.serverStatus.server')
     let pVal = Lang.queryJS('landing.serverStatus.offline')
@@ -1072,10 +1081,10 @@ document.addEventListener('keydown', (e) => {
 function displayArticle(articleObject, index){
     newsArticleTitle.innerHTML = articleObject.title
     newsArticleTitle.href = articleObject.link
-    newsArticleAuthor.innerHTML = 'by ' + articleObject.author
+    newsArticleAuthor.innerHTML = Lang.queryJS('rx.news.by', { author: articleObject.author })
     newsArticleDate.innerHTML = articleObject.date
-    newsArticleComments.innerHTML = articleObject.comments
-    newsArticleComments.href = articleObject.commentsLink
+    // The news feed has no comments: no "0 Comments" link.
+    newsArticleComments.style.display = 'none'
     newsArticleContentScrollable.innerHTML = '<div id="newsArticleContentWrapper"><div class="newsArticleSpacerTop"></div>' + articleObject.content + '<div class="newsArticleSpacerBot"></div></div>'
     Array.from(newsArticleContentScrollable.getElementsByClassName('bbCodeSpoilerButton')).forEach(v => {
         v.onclick = () => {
@@ -1114,7 +1123,7 @@ async function loadNews(){
                     const el = $(items[i])
 
                     // Resolve date.
-                    const date = new Date(el.find('pubDate').text()).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: 'numeric'})
+                    const date = new Date(el.find('pubDate').text()).toLocaleDateString(Lang.getSystemLanguage() === 'fr' ? 'fr-FR' : 'en-US', {month: 'long', day: 'numeric', year: 'numeric'})
 
                     // Resolve comments.
                     let comments = el.find('slash\\:comments').text() || '0'

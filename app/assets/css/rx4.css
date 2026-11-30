@@ -582,3 +582,31 @@ body { background: var(--rx-night) !important; }
 #landingContainer #rxPlayMode button.active { background: rgba(52, 216, 255, 0.16); color: #fff; box-shadow: inset 0 0 0 1px rgba(52, 216, 255, 0.45); }
 #landingContainer #rxPlayMode button:disabled { opacity: 0.35; cursor: not-allowed; }
 #landingContainer #rxPlayMode button:focus-visible { outline: 2px solid var(--rx-cyan); outline-offset: 2px; }
+
+/* ---- 3.3.4: no server yet, server list, server files ---- */
+/* No server yet: nothing to play on, the code field is the thing to look at. */
+#landingContainer.rx4-no-server #server_status_wrapper,
+#landingContainer.rx4-no-server #rxPlayMode,
+#landingContainer.rx4-no-server #launch_button,
+#landingContainer.rx4-no-server #brandStatus { display: none !important; }
+#landingContainer.rx4-no-server #server_selection_button.rx4-title::after { display: none !important; }
+#landingContainer.rx4-no-server #navServerCodeContainer { box-shadow: 0 0 0 1px rgba(52, 216, 255, 0.55), 0 0 22px rgba(52, 216, 255, 0.18); }
+#landingContainer.rx4-no-server #navServerCodeInput { width: 190px; }
+
+.serverListingEmpty { width: 375px; padding: 18px 10px; text-align: center; font-size: 13px; color: rgba(255, 255, 255, 0.75); }
+.serverListingState { font-size: 10px; line-height: 12px; padding: 0 6px; color: #969696; }
+.serverListingState[online] { color: #3ddc97; }
+.serverListingRemove {
+    margin-left: auto; margin-right: 8px; padding: 4px 7px; border-radius: 4px;
+    font-size: 11px; line-height: 12px; color: rgba(255, 255, 255, 0.45); cursor: pointer; white-space: nowrap;
+}
+.serverListingRemove:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
+.serverListingRemove[armed] { color: #fff; background: #c0392b; }
+
+.rxServerFilesTitle { margin: 10px 0 6px; font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.7); }
+.rxServerFilesNone { padding: 8px 0; font-size: 12px; color: rgba(255, 255, 255, 0.6); }
+.rxServerFile .settingsModContent { padding: 4px 0; }
+#settingsReqModsContent { max-height: 340px; overflow-y: auto; padding-right: 6px; }
+
+/* Offline sign-in help: readable. */
+#loginDisclaimer .loginDisclaimerText { font-size: 12px !important; line-height: 17px !important; color: rgba(255, 255, 255, 0.75) !important; }

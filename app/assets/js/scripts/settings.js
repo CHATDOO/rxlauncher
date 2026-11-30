@@ -156,7 +156,8 @@ async function initSettingsValues(){
                 if(v.classList.contains('rangeSlider')){
                     // Special Conditions
                     if(cVal === 'MinRAM' || cVal === 'MaxRAM'){
-                        let val = gFn.apply(null, gFnOpts)
+                        // The memory of the server being shown, not of the first server in the file.
+                        let val = gFn(ConfigManager.getSelectedServer())
                         if(val.endsWith('M')){
                             val = Number(val.substring(0, val.length-1))/1024
                         } else {
@@ -222,8 +223,14 @@ function saveSettingsValues(){
                             val = val + 'G'
                         }
 
-                        sFnOpts.push(val)
-                        sFn.apply(null, sFnOpts)
+                        // Only a real change is the player's own choice of memory: opening and closing
+                        // the settings must not freeze the amount for every server.
+                        const toMB = s => String(s).endsWith('M') ? Number.parseFloat(s) : Number.parseFloat(s) * 1024
+                        const current = ConfigManager['get' + cVal](ConfigManager.getSelectedServer())
+                        if(toMB(val) !== toMB(current)){
+                            sFnOpts.push(val)
+                            sFn.apply(null, sFnOpts)
+                        }
                     } else {
                         sFnOpts.push(v.getAttribute('value'))
                         sFn.apply(null, sFnOpts)
@@ -740,10 +747,36 @@ async function resolveModsForUI(){
     const servConf = ConfigManager.getModConfiguration(serv.rawServer.id) || { mods: [] }
     const modStr = parseModulesForUI(serv.modules || [], false, servConf.mods || [])
 
+    // The server's own files (sent as plain files, not as loader modules): show them too, so the
+    // player sees what the server installs. Read only: the server decides.
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+    const kinds = { mods: [], resourcepacks: [], shaderpacks: [] }
+    for(const mdl of (serv.rawServer.modules || [])){
+        const filePath = mdl.type === 'File' ? String(mdl.artifact?.path || '') : ''
+        const kind = filePath.split('/')[0]
+        if(kinds[kind] && filePath.split('/').length === 2) kinds[kind].push(mdl)
+    }
+    const row = mdl => `<div class="settingsBaseMod settingsMod rxServerFile" enabled>
+        <div class="settingsModContent">
+            <div class="settingsModMainWrapper">
+                <div class="settingsModStatus"></div>
+                <div class="settingsModDetails">
+                    <span class="settingsModName">${esc(String(mdl.name || '').replace(/\.(jar|zip)$/i, ''))}</span>
+                    <span class="settingsModVersion">${Math.max(0.1, Number(mdl.artifact?.size || 0) / 1048576).toFixed(1)} ${Lang.queryJS('rx.mods.mb')}</span>
+                </div>
+            </div>
+        </div>
+    </div>`
+    const section = (key, list) => list.length === 0 ? '' : `<div class="rxServerFilesTitle">${Lang.queryJS('rx.mods.' + key, { count: list.length })}</div>${list.map(row).join('')}`
+    const serverFiles = section('mods', kinds.mods) + section('resourcepacks', kinds.resourcepacks) + section('shaderpacks', kinds.shaderpacks)
+
     const reqEl = document.getElementById('settingsReqModsContent')
     const optEl = document.getElementById('settingsOptModsContent')
-    if (reqEl) reqEl.innerHTML = modStr.reqMods
+    if (reqEl) reqEl.innerHTML = modStr.reqMods + serverFiles || `<div class="rxServerFilesNone">${Lang.queryJS('rx.mods.none')}</div>`
     if (optEl) optEl.innerHTML = modStr.optMods
+    // Nothing optional on this server: no empty "optional mods" block.
+    const optBox = document.getElementById('settingsOptModsContainer')
+    if (optBox) optBox.style.display = modStr.optMods.trim() === '' ? 'none' : ''
 }
 
 /**
@@ -1111,7 +1144,6 @@ async function loadSelectedServerOnModsTab(){
                 <span class="serverListingDescription">${serv.rawServer.description}</span>
                 <div class="serverListingInfo">
                     <div class="serverListingVersion">${serv.rawServer.minecraftVersion}</div>
-                    <div class="serverListingRevision">${serv.rawServer.version}</div>
                     ${serv.rawServer.mainServer ? `<div class="serverListingStarWrapper">
                         <svg id="Layer_1" viewBox="0 0 107.45 104.74" width="20px" height="20px">
                             <defs>
@@ -1375,6 +1407,9 @@ async function populateJavaExecDetails(execPath){
 
     if(details != null) {
         settingsJavaExecDetails.innerHTML = Lang.queryJS('settings.java.selectedJava', { version: details.semverStr, vendor: details.vendor })
+    } else if(!execPath) {
+        // Nothing chosen yet: the launcher installs the right Java at the first Play.
+        settingsJavaExecDetails.innerHTML = Lang.queryJS('rx.java.auto')
     } else {
         settingsJavaExecDetails.innerHTML = Lang.queryJS('settings.java.invalidSelection')
     }
@@ -1406,8 +1441,8 @@ function populateJvmOptsLink(server) {
 function bindMinMaxRam(server) {
     if(!server) return
     // Store maximum memory values.
-    const SETTINGS_MAX_MEMORY = ConfigManager.getAbsoluteMaxRAM(server.rawServer?.javaOptions?.ram)
-    const SETTINGS_MIN_MEMORY = ConfigManager.getAbsoluteMinRAM(server.rawServer?.javaOptions?.ram)
+    const SETTINGS_MAX_MEMORY = ConfigManager.getAbsoluteMaxRAM(ConfigManager.serverRam(server.rawServer))
+    const SETTINGS_MIN_MEMORY = ConfigManager.getAbsoluteMinRAM(ConfigManager.serverRam(server.rawServer))
 
     // Set the max and min values for the ranged sliders.
     settingsMaxRAMRange.setAttribute('max', SETTINGS_MAX_MEMORY)
@@ -1670,68 +1705,91 @@ function prepareStatusTab() {
  * Check and display live service statuses in Settings.
  */
 async function prepareSettingsStatus(force = false) {
-    const pelicanHostEl = document.getElementById('statusPelicanHost')
-    const pelicanPlayersEl = document.getElementById('statusPelicanPlayers')
-    const pelicanInstanceEl = document.getElementById('statusPelicanInstance')
-    const pelicanBadgeEl = document.getElementById('statusBadgePelican')
+    const set = (id, text, color) => {
+        const el = document.getElementById(id)
+        if (!el) return
+        el.textContent = text
+        el.style.color = color || ''
+    }
+    const badge = (id, ok, text) => {
+        const el = document.getElementById(id)
+        if (!el) return
+        el.textContent = '● ' + text
+        el.className = 'statusBadge ' + (ok ? 'badgeOnline' : 'badgeOffline')
+    }
+    const GREEN = '#10b981'
+    const RED = '#ef4444'
+    const t = key => Lang.queryJS('rx.status.' + key)
 
+    // 1. The player's server: really asked, right now.
     try {
         const distro = await DistroAPI.getDistribution()
         const serv = distro.getServerById(ConfigManager.getSelectedServer())
-        if (serv) {
-            if (pelicanInstanceEl) pelicanInstanceEl.textContent = `${serv.rawServer.name} (${serv.rawServer.minecraftVersion})`
-            if (pelicanHostEl) pelicanHostEl.textContent = `${serv.rawServer.address}`
-
+        if (serv == null || rxIsPlaceholder(serv)) {
+            set('statusServerName', t('noServer'))
+            set('statusServerHost', '')
+            set('statusServerPlayers', '—')
+            set('statusServerVersion', '—')
+            badge('statusBadgeServer', false, t('none'))
+        } else {
+            set('statusServerName', serv.rawServer.name)
+            set('statusServerHost', serv.rawServer.address)
+            const m = /\(([^)]+)\)\s*$/.exec(serv.rawServer.description || '')
+            set('statusServerVersion', m ? m[1] : `Minecraft ${serv.rawServer.minecraftVersion}`)
             try {
-                const status = await getServerStatus(serv.rawServer.minecraftVersion, serv.rawServer.address)
-                if (status && status.players) {
-                    if (pelicanPlayersEl) pelicanPlayersEl.textContent = `${status.players.online} / ${status.players.max} joueurs`
-                    if (pelicanBadgeEl) {
-                        pelicanBadgeEl.textContent = '● EN LIGNE'
-                        pelicanBadgeEl.className = 'statusBadge badgeOnline'
-                    }
-                } else {
-                    if (pelicanPlayersEl) pelicanPlayersEl.textContent = 'Serveur joignable'
-                }
+                const status = await getServerStatus(47, serv.hostname, serv.port)
+                set('statusServerPlayers', `${status.players.online} / ${status.players.max}`)
+                badge('statusBadgeServer', true, t('online'))
             } catch (err) {
-                if (pelicanPlayersEl) pelicanPlayersEl.textContent = 'Serveur en attente'
+                set('statusServerPlayers', '—')
+                badge('statusBadgeServer', false, t('offline'))
             }
         }
     } catch (e) {
-        // ignore
+        badge('statusBadgeServer', false, t('offline'))
     }
 
-    const queueEl = document.getElementById('statusPelicanQueue')
-    if (queueEl) {
-        queueEl.textContent = 'Actif (Workers OK)'
-        queueEl.style.color = '#10b981'
+    // 2. RXCORP: the two addresses the launcher itself depends on.
+    const reach = async url => {
+        try {
+            const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) })
+            return res.ok
+        } catch (e) {
+            return false
+        }
     }
+    const [filesOk, updatesOk] = await Promise.all([
+        reach('https://panel.rxcorp.me/api/launcher/distribution'),
+        reach('https://rxcorp.me/launcher/distribution/rss.xml')
+    ])
+    set('statusRxFiles', filesOk ? t('ok') : t('down'), filesOk ? GREEN : RED)
+    set('statusRxUpdates', updatesOk ? t('ok') : t('down'), updatesOk ? GREEN : RED)
+    badge('statusBadgeRx', filesOk && updatesOk, filesOk && updatesOk ? t('ok') : t('trouble'))
 
+    // 3. Minecraft accounts (Mojang / Microsoft sign-in).
     try {
         const response = await MojangRestAPI.status()
         const statuses = response?.data
-        const mojangBadgeEl = document.getElementById('statusBadgeMojang')
         const mojangListEl = document.getElementById('statusMojangList')
         if (statuses && statuses.length > 0 && mojangListEl) {
             let html = ''
+            let allGreen = true
             statuses.forEach(s => {
+                if (s.status !== 'green') allGreen = false
                 const color = MojangRestAPI.statusToHex(s.status)
-                const statusFr = s.status === 'green' ? 'Opérationnel' : (s.status === 'yellow' ? 'Ralentissements' : 'Indisponible')
+                const label = s.status === 'green' ? t('ok') : (s.status === 'yellow' ? t('slow') : (s.status === 'red' ? t('down') : t('unknown')))
                 html += `
                     <div class="statusMetricRow">
-                        <span class="statusMetricLabel">${s.name} :</span>
-                        <span class="statusMetricVal" style="color: ${color}; font-weight: bold;">● ${statusFr}</span>
+                        <span class="statusMetricLabel">${s.name}</span>
+                        <span class="statusMetricVal" style="color: ${color}; font-weight: bold;">● ${label}</span>
                     </div>
                 `
             })
             mojangListEl.innerHTML = html
-            if (mojangBadgeEl) {
-                mojangBadgeEl.textContent = '● OPÉRATIONNEL'
-                mojangBadgeEl.className = 'statusBadge badgeOnline'
-            }
+            badge('statusBadgeMojang', allGreen, allGreen ? t('ok') : t('trouble'))
         }
     } catch (e) {
-        // keep defaults
+        badge('statusBadgeMojang', false, t('unknown'))
     }
 }
 
