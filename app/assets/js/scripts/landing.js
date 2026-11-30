@@ -498,6 +498,14 @@ async function dlAsync(login = true) {
         }
     }
 
+    // Drop the files this launcher installed that the server no longer lists (removed or replaced mods).
+    try {
+        const removed = await require('./assets/js/instancefiles').prune(serv.rawServer, require('path').join(ConfigManager.getInstanceDirectory(), serv.rawServer.id))
+        if(removed.length > 0) loggerLaunchSuite.info(`Removed ${removed.length} file(s) no longer on the server's list.`, removed)
+    } catch(err) {
+        loggerLaunchSuite.warn('Could not clean the files no longer listed.', err)
+    }
+
     setLaunchDetails(Lang.queryJS('landing.dlAsync.pleaseWait'))
     toggleLaunchArea(true)
     setLaunchPercentage(0, 100)

@@ -2,6 +2,7 @@ const { DistributionAPI, HeliosDistribution } = require('helios-core/common')
 const fs = require('fs-extra')
 const path = require('path')
 const ConfigManager = require('./configmanager')
+const LoaderMeta = require('./loadermeta')
 
 // Query the distribution for the player's saved server code.
 // No code = public placeholder distribution (no real server is exposed without its code)
@@ -40,6 +41,7 @@ api.writeDistributionToDisk = async function(distribution) {
     } catch (e) {
         // Fallback to normal write if read/merge fails
     }
+    await LoaderMeta.apply(distribution, ConfigManager.getCommonDirectory())
     return await originalWrite(distribution)
 }
 
@@ -103,6 +105,7 @@ api.addServerInstance = async function(targetRaw, serverCode, fullDistroData = n
     await fs.writeJson(instanceMetaFile, instanceMeta, { spaces: 2 })
 
     // Save updated distribution to disk
+    await LoaderMeta.apply(currentRaw, ConfigManager.getCommonDirectory())
     await fs.writeJson(distroFilePath, currentRaw, { spaces: 2 })
 
     // Force update in-memory distribution models
@@ -155,6 +158,7 @@ api.pruneUnauthorizedServers = async function() {
 
     if (kept.length === raw.servers.length && kept.every((s, i) => s.id === raw.servers[i].id)) return false
     raw.servers = kept
+    await LoaderMeta.apply(raw, ConfigManager.getCommonDirectory())
     await fs.writeJson(distroFilePath, raw, { spaces: 2 })
     this.rawDistribution = raw
     this.distribution = new HeliosDistribution(raw, this.commonDir || ConfigManager.getCommonDirectory(), this.instanceDir || instanceBaseDir)
