@@ -77,7 +77,8 @@ ipcMain.on('autoUpdateAction', (event, arg, data) => {
             }
             break
         case 'installUpdateNow':
-            autoUpdater.quitAndInstall(false, true)
+            // data === true: automatic install at startup, without showing the installer.
+            autoUpdater.quitAndInstall(data === true, true)
             break
         default:
             console.log('Unknown argument', arg)

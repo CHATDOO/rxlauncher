@@ -120,6 +120,31 @@ api.addServerInstance = async function(targetRaw, serverCode, fullDistroData = n
 }
 
 /**
+ * Ask the panel for the current content of one server (files, loader, owner's options) with the
+ * code the player entered for it. Called at every Play, so a mod added on the server reaches the
+ * players without them typing the code again.
+ *
+ * @returns {Promise<boolean>} true when the server was refreshed; false when the panel could not
+ * be reached or no longer knows it (the last known content is kept).
+ */
+api.refreshServer = async function(serverId) {
+    let code = null
+    try {
+        code = (await fs.readJson(path.join(ConfigManager.getInstanceDirectory(), serverId, 'instance.json'))).code
+    } catch (_e) { /* not a server added by code */ }
+    if (!code) return false
+
+    const res = await fetch(`https://panel.rxcorp.me/api/launcher/distribution/${encodeURIComponent(code)}`, { signal: AbortSignal.timeout(15000), cache: 'no-store' })
+    if (!res.ok) return false
+    const data = await res.json()
+    const fresh = (data.servers || []).find(s => s.id === serverId)
+    if (!fresh) return false
+
+    await this.addServerInstance(fresh, code, data)
+    return true
+}
+
+/**
  * Drop every locally cached server the player has no valid code for.
  * Older builds merged the panel's public listing into distribution.json, so a
  * player could still see other people's servers. Each kept server must have an

@@ -327,7 +327,7 @@ function prepareAccountSelectionList(){
     setAccountListingHandlers()
 }
 
-// Server Select Add Code (Helios UI)
+// Server Select Add Code
 const serverSelectCodeInput = document.getElementById('serverSelectCodeInput')
 const serverSelectCodeSyncBtn = document.getElementById('serverSelectCodeSyncBtn')
 const serverSelectCodeStatus = document.getElementById('serverSelectCodeStatus')

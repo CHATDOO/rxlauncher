@@ -537,7 +537,9 @@ class ProcessBuilder {
     }
 
     _processAutoConnectArg(args){
-        if(ConfigManager.getAutoConnect() && (this.server.rawServer.autoconnect !== false)){
+        // Multiplayer mode (the player's choice, or forced by the server owner) joins the server at start.
+        const soloAllowed = !(this.server.rawServer.rx && this.server.rawServer.rx.allowSolo === false)
+        if((!soloAllowed || ConfigManager.getAutoConnect()) && (this.server.rawServer.autoconnect !== false)){
             const address = this.server.rawServer.address || `${this.server.hostname}:${this.server.port}`
             if(address && address !== 'null' && address !== 'undefined'){
                 if(mcVersionAtLeast('1.20', this.server.rawServer.minecraftVersion)){
@@ -588,7 +590,7 @@ class ProcessBuilder {
 
         // Java Arguments
         if(process.platform === 'darwin'){
-            args.push('-Xdock:name=HeliosLauncher')
+            args.push('-Xdock:name=RXLauncher')
             args.push('-Xdock:icon=' + path.join(__dirname, '..', 'images', 'minecraft.icns'))
         }
         args.push('-Xmx' + ConfigManager.getMaxRAM(this.server.rawServer.id))
@@ -647,7 +649,7 @@ class ProcessBuilder {
 
         // Java Arguments
         if(process.platform === 'darwin'){
-            args.push('-Xdock:name=HeliosLauncher')
+            args.push('-Xdock:name=RXLauncher')
             args.push('-Xdock:icon=' + path.join(__dirname, '..', 'images', 'minecraft.icns'))
         }
         args.push('-Xmx' + ConfigManager.getMaxRAM(this.server.rawServer.id))
@@ -764,7 +766,7 @@ class ProcessBuilder {
                             val = args[i].replace(argDiscovery, tempNativePath)
                             break
                         case 'launcher_name':
-                            val = args[i].replace(argDiscovery, 'Helios-Launcher')
+                            val = args[i].replace(argDiscovery, 'RXLauncher')
                             break
                         case 'launcher_version':
                             val = args[i].replace(argDiscovery, this.launcherVersion)

@@ -98,6 +98,10 @@
             </div>
             <div id="launch_content" class="rx4-actions">
                 <button id="launch_button"><%- lang('landing.launchButton') %></button>
+                <div id="rxPlayMode" role="group" title="<%- lang('landing.modeTooltip') %>">
+                    <button type="button" data-mode="multi"><%- lang('landing.modeMulti') %></button>
+                    <button type="button" data-mode="solo"><%- lang('landing.modeSolo') %></button>
+                </div>
                 <div id="navServerCodeContainer">
                     <label class="navServerCodeLabel" for="navServerCodeInput"><%- lang('landing.codeLabel') %></label>
                     <input id="navServerCodeInput" type="text" placeholder="<%- lang('landing.codePlaceholder') %>" autocomplete="off" spellcheck="false" />

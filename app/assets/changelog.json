@@ -1,0 +1,18 @@
+{
+    "3.3.1": {
+        "fr": [
+            "Les serveurs NeoForge et Forge se lancent de façon fiable : le launcher prépare lui-même l'installation.",
+            "Choix Multijoueur / Solo à côté du bouton Jouer.",
+            "Les mods, packs de ressources et shaders choisis par le serveur s'installent tout seuls, et ceux qui sont retirés du serveur sont enlevés chez vous.",
+            "Le propriétaire d'un serveur peut demander un redémarrage du jeu après une mise à jour, ou mettre le serveur en maintenance.",
+            "Dossier de données renommé en .rxlauncher."
+        ],
+        "en": [
+            "NeoForge and Forge servers start reliably: the launcher now prepares the installation itself.",
+            "Multiplayer / Solo choice next to the Play button.",
+            "Mods, resource packs and shaders chosen by the server install by themselves, and the ones removed from the server are removed on your side.",
+            "A server owner can ask for a game restart after an update, or put the server in maintenance.",
+            "Data folder renamed to .rxlauncher."
+        ]
+    }
+}

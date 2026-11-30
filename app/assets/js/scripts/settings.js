@@ -1498,29 +1498,25 @@ function populateAboutVersionInformation(){
  * of the current version. This value is displayed on the UI.
  */
 function populateReleaseNotes(){
-    $.ajax({
-        url: 'https://github.com/dscalzi/HeliosLauncher/releases.atom',
-        success: (data) => {
-            const version = 'v' + remote.app.getVersion()
-            const entries = $(data).find('entry')
-            
-            for(let i=0; i<entries.length; i++){
-                const entry = $(entries[i])
-                let id = entry.find('id').text()
-                id = id.substring(id.lastIndexOf('/')+1)
-
-                if(id === version){
-                    settingsAboutChangelogTitle.innerHTML = entry.find('title').text()
-                    settingsAboutChangelogText.innerHTML = entry.find('content').text()
-                    settingsAboutChangelogButton.href = entry.find('link').attr('href')
-                }
-            }
-
-        },
-        timeout: 2500
-    }).catch(err => {
+    // The notes ship with the launcher (app/assets/changelog.json), one entry per version.
+    settingsAboutChangelogButton.href = 'https://rxcorp.me/launcher/'
+    try {
+        const version = remote.app.getVersion()
+        const notes = require('./assets/changelog.json')[version]
+        if(notes == null) throw new Error(`No notes for ${version}`)
+        const lang = (navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'
+        settingsAboutChangelogTitle.textContent = `RXLauncher ${version}`
+        settingsAboutChangelogText.innerHTML = ''
+        const list = document.createElement('ul')
+        for(const line of (notes[lang] || notes.en || [])){
+            const item = document.createElement('li')
+            item.textContent = line
+            list.appendChild(item)
+        }
+        settingsAboutChangelogText.appendChild(list)
+    } catch(_err) {
         settingsAboutChangelogText.innerHTML = Lang.queryJS('settings.about.releaseNotesFailed')
-    })
+    }
 }
 
 /**

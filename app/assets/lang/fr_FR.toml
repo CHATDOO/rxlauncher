@@ -182,7 +182,7 @@ javaDownloadPrepare = "Préparation du téléchargement de Java..."
 javaDownloadFailureTitle = "Erreur lors du téléchargement de Java"
 javaDownloadFailureText = "Consultez la console (CTRL + Shift + i) pour plus de détails."
 javaRequired = "Java est requis<br>pour lancer le jeu"
-javaRequiredMessage = 'Une installation x64 valide de Java {major} est requise pour lancer le jeu.<br><br>Consultez notre <a href="https://github.com/dscalzi/HeliosLauncher/wiki/Java-Management#manually-installing-a-valid-version-of-java">guide de gestion de Java</a> pour savoir comment installer Java manuellement.'
+javaRequiredMessage = 'Une installation x64 valide de Java {major} est requise pour lancer le jeu.<br><br>Consultez notre <a href="https://rxcorp.me/support">guide de gestion de Java</a> pour savoir comment installer Java manuellement.'
 javaRequiredDismiss = "J'ai compris"
 javaRequiredCancel = "Retour"
 
@@ -205,7 +205,7 @@ downloadingFiles = "Téléchargement des fichiers..."
 errorDuringFileDownloadTitle = "Erreur lors du téléchargement des fichiers"
 preparingToLaunch = "Préparation du lancement..."
 launchingGame = "Lancement du jeu..."
-launchWrapperNotDownloaded = "Le fichier principal, LaunchWrapper, n'a pas pu être téléchargé correctement. Le jeu ne peut donc pas être lancé.<br><br>Pour résoudre ce problème, désactivez temporairement votre antivirus et relancez le jeu.<br><br>Si vous avez le temps, <a href=\"https://github.com/dscalzi/HeliosLauncher/issues\">signalez le problème</a> en nous indiquant l'antivirus que vous utilisez. Nous le contacterons pour tenter de régler la situation."
+launchWrapperNotDownloaded = "Le fichier principal, LaunchWrapper, n'a pas pu être téléchargé correctement. Le jeu ne peut donc pas être lancé.<br><br>Pour résoudre ce problème, désactivez temporairement votre antivirus et relancez le jeu.<br><br>Si vous avez le temps, <a href=\"https://rxcorp.me/support\">signalez le problème</a> en nous indiquant l'antivirus que vous utilisez. Nous le contacterons pour tenter de régler la situation."
 doneEnjoyServer = "Terminé. Bon jeu sur le serveur !"
 checkConsoleForDetails = "Consultez la console (CTRL + Shift + i) pour plus de détails."
 

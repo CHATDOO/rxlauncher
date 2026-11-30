@@ -7,7 +7,9 @@ const logger = LoggerUtil.getLogger('ConfigManager')
 
 const sysRoot = process.env.APPDATA || (process.platform == 'darwin' ? process.env.HOME + '/Library/Application Support' : process.env.HOME)
 
-const dataPath = path.join(sysRoot, '.helioslauncher')
+const dataPath = path.join(sysRoot, '.rxlauncher')
+// Name of the data folder before 3.3.1; renamed once by migrateDataDirectory().
+const legacyDataPath = path.join(sysRoot, '.helioslauncher')
 
 const launcherDir = require('@electron/remote').app.getPath('userData')
 
@@ -40,7 +42,7 @@ exports.setDataDirectory = function(dataDirectory){
 }
 
 const configPath = path.join(exports.getLauncherDirectory(), 'config.json')
-const configPathLEGACY = path.join(dataPath, 'config.json')
+const configPathLEGACY = path.join(legacyDataPath, 'config.json')
 const firstLaunch = !fs.existsSync(configPath) && !fs.existsSync(configPathLEGACY)
 
 exports.getAbsoluteMinRAM = function(ram){
@@ -82,10 +84,14 @@ const DEFAULT_CONFIG = {
             resHeight: 720,
             fullscreen: false,
             autoConnect: true,
-            launchDetached: true
+            launchDetached: true,
+            acceptServerRestart: true,
+            cleanRemovedFiles: true,
+            minimizeOnLaunch: false
         },
         launcher: {
             allowPrerelease: false,
+            autoInstallUpdates: true,
             dataDirectory: dataPath
         }
     },
@@ -166,7 +172,35 @@ exports.load = function(){
             exports.save()
         }
     }
+    migrateDataDirectory()
     logger.info('Successfully Loaded')
+}
+
+/**
+ * Rename the old data folder to the current name and point the saved paths (data folder,
+ * Java executables) to it. Only when the player kept the default location. If the folder
+ * is in use the rename is retried at the next start.
+ */
+function migrateDataDirectory(){
+    if(config.settings.launcher.dataDirectory !== legacyDataPath) return
+    try {
+        if(fs.existsSync(legacyDataPath)){
+            if(fs.existsSync(dataPath)) return
+            fs.renameSync(legacyDataPath, dataPath)
+        }
+    } catch(err) {
+        logger.warn('Data folder in use, it will be renamed at the next start.', err)
+        return
+    }
+    const swap = v => (typeof v === 'string' && v.startsWith(legacyDataPath)) ? dataPath + v.substring(legacyDataPath.length) : v
+    const walk = o => {
+        for(const k of Object.keys(o)){
+            if(o[k] != null && typeof o[k] === 'object') walk(o[k])
+            else o[k] = swap(o[k])
+        }
+    }
+    walk(config)
+    exports.save()
 }
 
 /**
@@ -932,6 +966,35 @@ exports.getLaunchDetached = function(def = false){
  */
 exports.setLaunchDetached = function(launchDetached){
     config.settings.game.launchDetached = launchDetached
+}
+
+// RXLauncher options (simple on/off values; the settings page binds them by name)
+exports.getAcceptServerRestart = function(def = false){
+    return !def ? config.settings.game.acceptServerRestart : DEFAULT_CONFIG.settings.game.acceptServerRestart
+}
+exports.setAcceptServerRestart = function(value){
+    config.settings.game.acceptServerRestart = value
+}
+
+exports.getCleanRemovedFiles = function(def = false){
+    return !def ? config.settings.game.cleanRemovedFiles : DEFAULT_CONFIG.settings.game.cleanRemovedFiles
+}
+exports.setCleanRemovedFiles = function(value){
+    config.settings.game.cleanRemovedFiles = value
+}
+
+exports.getMinimizeOnLaunch = function(def = false){
+    return !def ? config.settings.game.minimizeOnLaunch : DEFAULT_CONFIG.settings.game.minimizeOnLaunch
+}
+exports.setMinimizeOnLaunch = function(value){
+    config.settings.game.minimizeOnLaunch = value
+}
+
+exports.getAutoInstallUpdates = function(def = false){
+    return !def ? config.settings.launcher.autoInstallUpdates : DEFAULT_CONFIG.settings.launcher.autoInstallUpdates
+}
+exports.setAutoInstallUpdates = function(value){
+    config.settings.launcher.autoInstallUpdates = value
 }
 
 // Launcher Settings

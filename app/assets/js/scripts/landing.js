@@ -191,8 +191,34 @@ function updateSelectedServer(serv){
     if(getCurrentView() === VIEWS.settings){
         animateSettingsTabRefresh()
     }
+    refreshPlayMode(serv)
     setLaunchEnabled(serv != null)
 }
+
+// Multiplayer / Solo choice next to the Play button. Multiplayer joins the server when the game
+// starts; Solo opens the game without connecting. A server owner can switch Solo off.
+const rxPlayMode = document.getElementById('rxPlayMode')
+let rxPlayModeServer = null
+function refreshPlayMode(serv = rxPlayModeServer){
+    rxPlayModeServer = serv
+    const soloAllowed = !(serv != null && serv.rawServer.rx && serv.rawServer.rx.allowSolo === false)
+    const multi = !soloAllowed || ConfigManager.getAutoConnect()
+    for(const button of rxPlayMode.querySelectorAll('button[data-mode]')){
+        const isMulti = button.dataset.mode === 'multi'
+        button.classList.toggle('active', isMulti === multi)
+        button.disabled = !isMulti && !soloAllowed
+    }
+}
+rxPlayMode.addEventListener('click', e => {
+    const button = e.target.closest('button[data-mode]')
+    if(button == null || button.disabled) return
+    ConfigManager.setAutoConnect(button.dataset.mode === 'multi')
+    ConfigManager.save()
+    refreshPlayMode()
+})
+// The same value can be changed in the settings.
+window.addEventListener('focus', () => refreshPlayMode())
+
 // Real text is set in uibinder.js on distributionIndexDone.
 server_selection_button.innerHTML = '&#8226; ' + Lang.queryJS('landing.selectedServer.loading')
 server_selection_button.onclick = async e => {
@@ -489,6 +515,16 @@ async function dlAsync(login = true) {
         return
     }
 
+    // Current files and options of the selected server, straight from the panel.
+    try {
+        if(await DistroAPI.refreshServer(ConfigManager.getSelectedServer())){
+            distro = await DistroAPI.getDistribution()
+            onDistroRefresh(distro)
+        }
+    } catch(err) {
+        loggerLaunchSuite.warn('Could not refresh the server from the panel, using the last known content.', err)
+    }
+
     const serv = distro.getServerById(ConfigManager.getSelectedServer())
 
     if(login) {
@@ -498,8 +534,18 @@ async function dlAsync(login = true) {
         }
     }
 
+    const rx = serv.rawServer.rx || {}
+
+    // Maintenance switched on by the server owner: nothing is downloaded or started.
+    if(rx.maintenance && rx.maintenance.on){
+        const note = document.createElement('span')
+        note.textContent = rx.maintenance.message || Lang.queryJS('rx.maintenance.text')
+        showLaunchFailure(Lang.queryJS('rx.maintenance.title'), note.innerHTML)
+        return
+    }
+
     // Drop the files this launcher installed that the server no longer lists (removed or replaced mods).
-    try {
+    if(ConfigManager.getCleanRemovedFiles()) try {
         const removed = await require('./assets/js/instancefiles').prune(serv.rawServer, require('path').join(ConfigManager.getInstanceDirectory(), serv.rawServer.id))
         if(removed.length > 0) loggerLaunchSuite.info(`Removed ${removed.length} file(s) no longer on the server's list.`, removed)
     } catch(err) {
@@ -660,6 +706,31 @@ async function dlAsync(login = true) {
             // Build Minecraft process.
             proc = pb.build()
             if (window.rxBackdrop) window.rxBackdrop.pause() // no video decoding while the game runs
+            if(ConfigManager.getMinimizeOnLaunch()) remote.getCurrentWindow().minimize()
+
+            // Restart asked by the server owner (after a mod update): warn, then close the game and
+            // start it again so the new files get installed. Only in multiplayer: closing a solo
+            // world from outside could lose the last minutes played.
+            const playsOnServer = rx.allowSolo === false || ConfigManager.getAutoConnect()
+            let restartTimer = null
+            let restartAsked = false
+            const stopServerWatch = require('./assets/js/serverwatch').watch(rx.state, restart => {
+                if(proc == null) return
+                const note = document.createElement('span')
+                if(!playsOnServer || !ConfigManager.getAcceptServerRestart()){
+                    note.textContent = restart.message || Lang.queryJS('rx.restart.notice')
+                } else {
+                    note.textContent = (restart.message ? restart.message + ' ' : '') + Lang.queryJS('rx.restart.text', { seconds: restart.delay })
+                    restartTimer = setTimeout(() => {
+                        restartAsked = true
+                        loggerLaunchSuite.info('Restart asked by the server: closing the game.')
+                        if(proc != null) proc.kill()
+                    }, restart.delay * 1000)
+                }
+                setOverlayContent(Lang.queryJS('rx.restart.title'), note.innerHTML, Lang.queryJS('rx.restart.okay'))
+                setOverlayHandler(null)
+                toggleOverlay(true)
+            })
 
             // Safety timeout: restore Play button after 8 seconds if game launch pattern wasn't captured in stdout
             launchSafetyTimeout = setTimeout(() => {
@@ -684,7 +755,15 @@ async function dlAsync(login = true) {
                     DiscordWrapper.shutdownRPC()
                     hasRPC = false
                 }
+                stopServerWatch()
+                if(restartTimer != null) clearTimeout(restartTimer)
+                const wasRunning = proc != null // 'close' and 'exit' both end up here
                 proc = null
+                if(restartAsked && wasRunning){
+                    if(isOverlayVisible()) toggleOverlay(false)
+                    setLaunchDetails(Lang.queryJS('rx.restart.restarting'))
+                    dlAsync()
+                }
             }
             proc.on('close', onProcessExit)
             proc.on('exit', onProcessExit)

@@ -48,7 +48,7 @@ if(!isDev){
                 loggerAutoUpdater.info('New update available', info.version)
                 
                 if(process.platform === 'darwin'){
-                    info.darwindownload = `https://github.com/dscalzi/HeliosLauncher/releases/download/v${info.version}/Helios-Launcher-setup-${info.version}${process.arch === 'arm64' ? '-arm64' : '-x64'}.dmg`
+                    info.darwindownload = `https://rxcorp.me/RXLauncher-mac-${process.arch === 'arm64' ? 'arm64' : 'intel'}.dmg`
                     showUpdateUI(info)
                 }
                 
@@ -56,6 +56,11 @@ if(!isDev){
                 break
             case 'update-downloaded':
                 loggerAutoUpdater.info('Update ' + info.version + ' ready to be installed.')
+                // Installed right away when the option is on and no game is running (never in the middle of a session).
+                if(ConfigManager.getAutoInstallUpdates() && (typeof proc === 'undefined' || proc == null)){
+                    ipcRenderer.send('autoUpdateAction', 'installUpdateNow', true)
+                    break
+                }
                 settingsUpdateButtonStatus(Lang.queryJS('uicore.autoUpdate.installNowButton'), false, () => {
                     if(!isDev){
                         ipcRenderer.send('autoUpdateAction', 'installUpdateNow')
