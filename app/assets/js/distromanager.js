@@ -73,6 +73,12 @@ api.addServerInstance = async function(targetRaw, serverCode, fullDistroData = n
         }
     }
 
+    // The Discord application shown in the player's status belongs to the server just refreshed:
+    // take the panel's answer, not the block saved from an earlier server.
+    if (fullDistroData?.discord?.clientId) {
+        currentRaw.discord = fullDistroData.discord
+    }
+
     // Merge server into current servers array
     const existingIndex = currentRaw.servers.findIndex(s => s.id === targetRaw.id)
     if (existingIndex >= 0) {

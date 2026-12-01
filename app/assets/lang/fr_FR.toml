@@ -214,8 +214,8 @@ checking = "Recherche d'actualités"
 
 [js.landing.discord]
 loading = "Chargement du jeu..."
-joining = "En route vers Westeros !"
-joined = "Exploration du royaume !"
+joining = "Connexion au serveur..."
+joined = "En jeu"
 
 [js.overlay]
 dismiss = "Fermer"
